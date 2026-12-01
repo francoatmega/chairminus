@@ -99,6 +99,12 @@ scripts/       build, packaging (.dmg, Windows zip), icons and checks
 test/          unit tests and the seeded test databases
 ```
 
+## Project origin
+
+This project is an independent implementation. Its feature set was inspired by database tools such as DBeaver and TablePlus, but it does not contain, copy or derive from the source code of either project, or of any other software. Its architecture, behaviour and goals differ substantially from the tools that inspired it.
+
+DBeaver and TablePlus are trademarks of their respective owners. This project is not affiliated with, endorsed by or sponsored by them.
+
 ## License
 
 See [LICENSE](LICENSE).

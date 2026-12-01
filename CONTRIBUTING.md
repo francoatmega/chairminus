@@ -2,6 +2,17 @@
 
 Thanks for your interest in Chairminus! This guide explains how to pick something to work on, how we discuss changes, and how to send a pull request.
 
+## AI-assisted contributions
+
+You may use AI coding assistants, but **you are the author and you are fully responsible for what you submit**. In short:
+
+- **Understand everything you submit.** If you can't explain your code, don't open the PR.
+- **No vibe-coded PRs.** Unreviewed, bulk-generated code will be closed.
+- **Open an issue first.** New features and non-trivial fixes must be discussed before any code is written.
+- **No AI authorship trailers.** Remove any `Co-authored-by`, `Generated-by` or similar trailer that names an AI tool from your commits.
+
+Read the full policy, and the reasons behind it, in [AI_POLICY.md](./AI_POLICY.md).
+
 ## Where to start
 
 - The [roadmap (#1)](https://github.com/francoatmega/chairminus/issues/1) lists the planned features, each with its own issue.
