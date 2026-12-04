@@ -16,7 +16,9 @@
     "check:drivers": "node scripts/electron.js scripts/driver-check.js",
     "dist": "node scripts/build.js && node scripts/package.js",
     "dist:mac": "node scripts/build.js && node scripts/package.js --platform darwin && node scripts/dmg.js",
-    "dist:win": "node scripts/build.js && node scripts/package.js --platform win32 --arch x64"
+    "dist:win": "node scripts/build.js && node scripts/package.js --platform win32 --arch x64",
+    "site:images": "node scripts/electron.js scripts/make-site-images.js",
+    "site": "npx --yes serve site -l 4321"
   },
   "dependencies": {
     "@redis/client": "^6.3.1",
