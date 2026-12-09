@@ -110,7 +110,10 @@ export class Workspace {
       this.state = state;
       this.renderStatus();
     });
-    window.bridge.on('menu', (action) => this.handleMenu(action));
+    // Nothing is returned: the bridge would try to clone the value (a QueryTab for new-query) and fail.
+    window.bridge.on('menu', (action) => {
+      this.handleMenu(action);
+    });
     window.bridge.on('settings:changed', (settings) => {
       this.settings = settings;
     });

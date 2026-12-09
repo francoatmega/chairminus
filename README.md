@@ -4,6 +4,20 @@ A desktop database client for PostgreSQL, MySQL, MariaDB, SQLite, MongoDB, Redis
 
 Browse and edit data in a spreadsheet-like grid, write queries in each engine's own language, and keep every connection in one place.
 
+**[Website](https://francoatmega.github.io/chairminus/) · [Download](https://github.com/francoatmega/chairminus/releases/latest)**
+
+![Editing two cells, previewing the SQL and committing the changes](docs/images/edit-and-commit.gif)
+
+## Screenshots
+
+| Query editor with autocompletion | All your connections |
+|---|---|
+| ![SQL query with the column completion list open and the results below](docs/images/editor-dark.png) | ![Start screen with connections grouped and tagged by environment](docs/images/welcome-dark.png) |
+
+Light and dark themes, following the system by default:
+
+![The same table in the dark theme (left half) and the light theme (right half)](docs/images/themes.png)
+
 ## Features
 
 - **One app for nine engines.** SQL databases get a SQL editor. MongoDB gets shell syntax (`db.coll.find(…)`), Redis gets commands, Elasticsearch and OpenSearch get console requests (`GET /index/_search`), and Neo4j gets Cypher.
@@ -85,6 +99,14 @@ npm test               # unit tests for the shared modules
 npm run check:drivers  # every database driver loads inside Electron; SQLite round trip
 npm run smoke          # opens the app against a scratch database and reports window errors
 ```
+
+## Screenshots for the README
+
+```sh
+npm run screenshots
+```
+
+Starts the app with a throwaway data folder and a sample SQLite store, drives it, and writes the images and the GIF in `docs/images/`. The app windows appear on screen while it runs; leave them alone until it finishes. It needs [ffmpeg](https://ffmpeg.org).
 
 ## Project layout
 
