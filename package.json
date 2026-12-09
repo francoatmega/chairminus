@@ -1,7 +1,7 @@
 {
   "name": "chairminus",
   "productName": "Chairminus",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "A native-feeling database client for PostgreSQL, MySQL/MariaDB, SQLite, MongoDB, Redis, Elasticsearch/OpenSearch and Neo4j.",
   "main": "src/main/main.js",
   "author": "Chairminus",
@@ -16,7 +16,10 @@
     "check:drivers": "node scripts/electron.js scripts/driver-check.js",
     "dist": "node scripts/build.js && node scripts/package.js",
     "dist:mac": "node scripts/build.js && node scripts/package.js --platform darwin && node scripts/dmg.js",
-    "dist:win": "node scripts/build.js && node scripts/package.js --platform win32 --arch x64"
+    "dist:win": "node scripts/build.js && node scripts/package.js --platform win32 --arch x64",
+    "site:images": "node scripts/electron.js scripts/make-site-images.js",
+    "site": "npx --yes serve site -l 4321",
+    "screenshots": "node scripts/build.js && node scripts/screenshots.js"
   },
   "dependencies": {
     "@redis/client": "^6.3.1",

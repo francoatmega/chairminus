@@ -1,8 +1,24 @@
 # Chairminus
 
+[![CI](https://github.com/francoatmega/chairminus/actions/workflows/ci.yml/badge.svg)](https://github.com/francoatmega/chairminus/actions/workflows/ci.yml) [![Release](https://img.shields.io/github/v/release/francoatmega/chairminus?include_prereleases&sort=semver)](https://github.com/francoatmega/chairminus/releases) [![Downloads](https://img.shields.io/github/downloads/francoatmega/chairminus/total)](https://github.com/francoatmega/chairminus/releases) [![License: GPL-3.0](https://img.shields.io/github/license/francoatmega/chairminus)](LICENSE)
+
 A desktop database client for PostgreSQL, MySQL, MariaDB, SQLite, MongoDB, Redis, Elasticsearch, OpenSearch and Neo4j. It runs on macOS and Windows and is built with Electron.
 
 Browse and edit data in a spreadsheet-like grid, write queries in each engine's own language, and keep every connection in one place.
+
+**[Website](https://francoatmega.github.io/chairminus/) · [Download](https://github.com/francoatmega/chairminus/releases/latest)**
+
+![Editing two cells, previewing the SQL and committing the changes](docs/images/edit-and-commit.gif)
+
+## Screenshots
+
+| Query editor with autocompletion | All your connections |
+|---|---|
+| ![SQL query with the column completion list open and the results below](docs/images/editor-dark.png) | ![Start screen with connections grouped and tagged by environment](docs/images/welcome-dark.png) |
+
+Light and dark themes, following the system by default:
+
+![The same table in the dark theme (left half) and the light theme (right half)](docs/images/themes.png)
 
 ## Features
 
@@ -86,6 +102,14 @@ npm run check:drivers  # every database driver loads inside Electron; SQLite rou
 npm run smoke          # opens the app against a scratch database and reports window errors
 ```
 
+## Screenshots for the README
+
+```sh
+npm run screenshots
+```
+
+Starts the app with a throwaway data folder and a sample SQLite store, drives it, and writes the images and the GIF in `docs/images/`. The app windows appear on screen while it runs; leave them alone until it finishes. It needs [ffmpeg](https://ffmpeg.org).
+
 ## Project layout
 
 ```
@@ -107,4 +131,4 @@ DBeaver and TablePlus are trademarks of their respective owners. This project is
 
 ## License
 
-See [LICENSE](LICENSE).
+Chairminus is free software, licensed under the [GNU General Public License v3.0](LICENSE) (GPL-3.0).
