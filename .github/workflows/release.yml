@@ -1,7 +1,8 @@
 name: Release
 
 # Run from the Actions tab: bumps the version in package.json, commits it to main, tags it,
-# builds the macOS disk images and the Windows zip, and publishes them as a GitHub release.
+# builds the macOS disk images and the Windows zip (signed through SignPath when configured),
+# and publishes them as a GitHub release.
 on:
   workflow_dispatch:
     inputs:
@@ -50,7 +51,7 @@ jobs:
           git tag "${{ steps.bump.outputs.version }}"
           git push origin main "${{ steps.bump.outputs.version }}"
 
-  build:
+  macos:
     needs: version
     runs-on: macos-latest
     steps:
@@ -71,11 +72,77 @@ jobs:
         run: npm run dist:mac
         env:
           CHAIRMINUS_ARCH: x64
-      - name: Windows
-        run: npm run dist:win
+      - uses: actions/upload-artifact@v4
+        with:
+          name: macos
+          path: dist/*.dmg
+          if-no-files-found: error
+
+  # Packages the Windows app, has SignPath sign Chairminus.exe (once the repository variable
+  # SIGNPATH_ORGANIZATION_ID is set, see docs/code-signing.md), then zips it. Without that variable
+  # the zip is published unsigned, as before. Runs on macOS because the zip is written with bsdtar.
+  windows:
+    needs: version
+    runs-on: macos-latest
+    env:
+      SIGN: ${{ vars.SIGNPATH_ORGANIZATION_ID != '' }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.version.outputs.version }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - name: Package
+        run: node scripts/build.js && node scripts/package.js --platform win32 --arch x64 --no-zip
+      - name: Upload the unsigned app for SignPath
+        id: unsigned
+        if: env.SIGN == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: windows-unsigned
+          path: dist/Chairminus-win32-x64/
+          if-no-files-found: error
+      - name: Sign with SignPath
+        if: env.SIGN == 'true'
+        uses: signpath/github-action-submit-signing-request@v1
+        with:
+          api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
+          organization-id: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
+          project-slug: ${{ vars.SIGNPATH_PROJECT_SLUG || 'chairminus' }}
+          signing-policy-slug: ${{ vars.SIGNPATH_SIGNING_POLICY_SLUG || 'release-signing' }}
+          artifact-configuration-slug: ${{ vars.SIGNPATH_ARTIFACT_CONFIGURATION_SLUG || 'windows-zip' }}
+          github-artifact-id: ${{ steps.unsigned.outputs.artifact-id }}
+          wait-for-completion: true
+          wait-for-completion-timeout-in-seconds: 3600
+          output-artifact-directory: dist/Chairminus-win32-x64
+      - name: Zip
+        run: node scripts/zip-win.js --arch x64
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows
+          path: dist/Chairminus-${{ needs.version.outputs.version }}-win32-x64.zip
+          if-no-files-found: error
+
+  publish:
+    needs: [version, macos, windows]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: macos
+          path: dist
+      - uses: actions/download-artifact@v4
+        with:
+          name: windows
+          path: dist
       - name: Publish release
         env:
           GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
           VERSION: ${{ needs.version.outputs.version }}
         run: |
           gh release create "$VERSION" \

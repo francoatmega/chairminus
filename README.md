@@ -61,11 +61,11 @@ npm start
 
 Set `CHAIRMINUS_ARCH=x64` or `arm64` to build for another processor than the current one.
 
-The builds are not signed with a developer certificate, so macOS Gatekeeper and Windows SmartScreen warn when the app is opened for the first time.
+Builds made on your own computer are not signed, so macOS Gatekeeper and Windows SmartScreen warn when the app is opened for the first time. Windows release builds are signed through SignPath once the project is approved; see the [code signing policy](docs/code-signing.md).
 
 ### Releases
 
-Releases are made by the **Release** workflow in GitHub Actions. Run it from the Actions tab and choose the version bump (patch, minor or major). It updates the version in `package.json`, commits it to `main`, creates the tag, builds the macOS disk images (Apple Silicon and Intel) and the Windows zip, and publishes them as a GitHub release with notes generated from the commits. Releases are marked as pre-release unless you untick that option.
+Releases are made by the **Release** workflow in GitHub Actions. Run it from the Actions tab and choose the version bump (patch, minor or major). It updates the version in `package.json`, commits it to `main`, creates the tag, builds the macOS disk images (Apple Silicon and Intel) and the Windows zip, and publishes them as a GitHub release with notes generated from the commits. Releases are marked as pre-release unless you untick that option. The Windows executable is signed through SignPath before it is zipped, as described in the [code signing policy](docs/code-signing.md).
 
 The **CI** workflow runs the unit tests and the interface build on every push and pull request.
 
@@ -120,6 +120,7 @@ src/
   renderer/    the interface: index.html, styles.css and src/ (bundled by esbuild)
   shared/      code used on both sides: SQL dialects, tokenizer, filters, formatting, query parsers
 scripts/       build, packaging (.dmg, Windows zip), icons and checks
+.signpath/     SignPath artifact configuration for signing the Windows build
 test/          unit tests and the seeded test databases
 ```
 
@@ -128,6 +129,10 @@ test/          unit tests and the seeded test databases
 This project is an independent implementation. Its feature set was inspired by database tools such as DBeaver and TablePlus, but it does not contain, copy or derive from the source code of either project, or of any other software. Its architecture, behaviour and goals differ substantially from the tools that inspired it.
 
 DBeaver and TablePlus are trademarks of their respective owners. This project is not affiliated with, endorsed by or sponsored by them.
+
+## Code signing
+
+Free code signing provided by [SignPath.io](https://about.signpath.io), certificate by [SignPath Foundation](https://signpath.org). Read the [code signing policy](docs/code-signing.md), including the privacy policy.
 
 ## License
 

@@ -1,7 +1,7 @@
 'use strict';
 // Packages the app for macOS (dist/Chairminus-darwin-<arch>/Chairminus.app) or Windows
-// (dist/Chairminus-win32-<arch>/Chairminus.exe, plus a .zip of that folder).
-//   node scripts/package.js [--platform darwin|win32] [--arch x64|arm64]
+// (dist/Chairminus-win32-<arch>/Chairminus.exe, plus a .zip of that folder unless --no-zip is given).
+//   node scripts/package.js [--platform darwin|win32] [--arch x64|arm64] [--no-zip]
 // Defaults to the current system. Run through `npm run dist`, `dist:mac` or `dist:win`, which build the renderer first.
 const fs = require('fs');
 const path = require('path');
@@ -10,7 +10,7 @@ const { flipFuses, FuseVersion, FuseV1Options } = require('@electron/fuses');
 
 const root = path.join(__dirname, '..');
 const pkg = require(path.join(root, 'package.json'));
-const { execFileSync } = require('child_process');
+const { zipWin } = require('./zip-win');
 
 const arg = (name) => { const i = process.argv.indexOf(`--${name}`); return i === -1 ? undefined : process.argv[i + 1]; };
 const platform = arg('platform') || process.env.CHAIRMINUS_PLATFORM || process.platform;
@@ -72,13 +72,7 @@ async function main() {
   });
   console.log(`Packaged ${app}`);
 
-  if (platform === 'win32') {
-    // A portable build: unzip anywhere and run Chairminus.exe. bsdtar (macOS, Windows 10+) writes zip files.
-    const zip = path.join(root, 'dist', `${pkg.productName}-${pkg.version}-win32-${arch}.zip`);
-    fs.rmSync(zip, { force: true });
-    execFileSync('tar', ['-a', '-c', '-f', zip, '-C', path.dirname(appPath), path.basename(appPath)]);
-    console.log(`Wrote ${zip}`);
-  }
+  if (platform === 'win32' && !process.argv.includes('--no-zip')) zipWin(arch);
 }
 
 main().catch((e) => { console.error(e); process.exit(1); });
