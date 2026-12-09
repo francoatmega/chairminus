@@ -1,5 +1,7 @@
 # Chairminus
 
+[![CI](https://github.com/francoatmega/chairminus/actions/workflows/ci.yml/badge.svg)](https://github.com/francoatmega/chairminus/actions/workflows/ci.yml) [![Release](https://img.shields.io/github/v/release/francoatmega/chairminus?include_prereleases&sort=semver)](https://github.com/francoatmega/chairminus/releases) [![Downloads](https://img.shields.io/github/downloads/francoatmega/chairminus/total)](https://github.com/francoatmega/chairminus/releases) [![License: GPL-3.0](https://img.shields.io/github/license/francoatmega/chairminus)](LICENSE)
+
 A desktop database client for PostgreSQL, MySQL, MariaDB, SQLite, MongoDB, Redis, Elasticsearch, OpenSearch and Neo4j. It runs on macOS and Windows and is built with Electron.
 
 Browse and edit data in a spreadsheet-like grid, write queries in each engine's own language, and keep every connection in one place.
@@ -129,4 +131,4 @@ DBeaver and TablePlus are trademarks of their respective owners. This project is
 
 ## License
 
-See [LICENSE](LICENSE).
+Chairminus is free software, licensed under the [GNU General Public License v3.0](LICENSE) (GPL-3.0).
