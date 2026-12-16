@@ -239,7 +239,12 @@ function register({ openWorkspace, broadcast }) {
 
   // ---- transfer ----------------------------------------------------------------------------
   const progress = (e) => (p) => { if (!e.sender.isDestroyed()) e.sender.send('transfer:progress', p); };
-  handle('export:rows', (e, req) => transfer.exportRows(req));
+  handle('export:rows', (e, req) => {
+    if (req.format !== 'xlsx') return transfer.exportRows(req);
+    const s = sessionFor(e);
+    s.cancelled = false;
+    return transfer.exportRows(req, s, progress(e));
+  });
   handle('export:table', (e, req) => { const s = sessionFor(e); s.cancelled = false; return transfer.exportTable(s, req, progress(e)); });
   handle('import:preview', (e, req) => transfer.previewFile(req));
   handle('import:run', (e, req) => { const s = sessionFor(e); s.cancelled = false; return transfer.importFile(s, req, progress(e)); });

@@ -5,6 +5,7 @@ const { once } = require('events');
 const fmt = require('../shared/format');
 const { splitStatements } = require('../shared/tokenizer');
 const { isSqlDialect } = require('../shared/dialect');
+const { writeXlsx } = require('./xlsx');
 
 const PAGE = 2000;
 
@@ -32,7 +33,9 @@ function chunkText(format, names, rows, ctx, first) {
 }
 
 /** Rows that are already in memory (a query result or the loaded page). */
-async function exportRows({ filePath, format, names, rows, csv, dialect, schema, table }) {
+async function exportRows(req, session, progress) {
+  const { filePath, format, names, rows, csv, dialect, schema, table } = req;
+  if (format === 'xlsx') return writeXlsx(filePath, [req], session, progress);
   validateCsvOptions(csv);
   // Outside SQL a cell may hold a nested document as JSON text; JSON output gets it back whole.
   const ctx = { csv: csv || {}, dialect, schema, table: table || 'result', inflate: !isSqlDialect(dialect) };
@@ -45,16 +48,39 @@ async function exportRows({ filePath, format, names, rows, csv, dialect, schema,
   return { rows: rows.length };
 }
 
+// Keep the same column order across pages, even when documents have different fields.
+async function* tablePages(session, d, page) {
+  const wanted = page.columnNames && page.columnNames.length ? page.columnNames : null;
+  const fixed = d.sql ? null : (wanted || page.columns.map((c) => c.name));
+  const declared = page.format === 'xlsx' ? new Map(page.columns.map((c) => [c.name, c.type])) : null;
+  let empty = true;
+  for await (const r of d.pages(page, PAGE)) {
+    if (session.cancelled) throw new Error('Cancelled');
+    empty = false;
+    let names = r.fields.map((f) => f.name);
+    let types = declared && r.fields.map((f) => f.type || declared.get(f.name));
+    let rows = r.rows;
+    if (fixed || wanted) {
+      let idx = (fixed || wanted).map((n) => names.indexOf(n));
+      if (!fixed) idx = idx.filter((i) => i !== -1);
+      names = fixed || idx.map((i) => names[i]);
+      if (types) types = idx.map((i) => types[i]);
+      rows = rows.map((row) => idx.map((i) => (i === -1 ? null : row[i])));
+    }
+    // JSON can use whole documents when no column was left out.
+    yield { names, types, rows, docs: page.format === 'json' && !wanted ? r.docs : null };
+  }
+  if (empty && declared) yield { names: wanted || [...declared.keys()], rows: [] };
+}
+
 /** A whole table (optionally filtered), read page by page so memory stays flat. */
 async function exportTable(session, req, progress) {
-  validateCsvOptions(req.csv);
+  if (req.format !== 'xlsx') validateCsvOptions(req.csv);
   return session.op(async (d) => {
     const desc = await d.describeTable(req.schema, req.table);
     const page = { ...req, columns: desc.columns, primaryKey: desc.primaryKey };
-    const wanted = req.columnNames && req.columnNames.length ? req.columnNames : null;
-    // Rows of a document database do not all have the same fields, and a file needs one set
-    // of columns: the ones the table was described with.
-    const fixed = d.sql ? null : (wanted || desc.columns.map((c) => c.name));
+    const pages = tablePages(session, d, page);
+    if (req.format === 'xlsx') return writeXlsx(req.filePath, pages, session, progress);
     const ctx = { csv: req.csv || {}, dialect: d.dialect, schema: d.hasSchemas ? req.schema : null, table: req.table, inflate: !d.sql };
     const stream = fs.createWriteStream(req.filePath, { encoding: 'utf8' });
     let total = 0;
@@ -67,18 +93,8 @@ async function exportTable(session, req, progress) {
       if (req.format === 'json') await write(stream, '[\n');
       if (req.format !== 'sql' || req.includeContent !== false) {
         let first = true;
-        for await (const r of d.pages(page, PAGE)) {
-          if (session.cancelled) throw new Error('Cancelled');
-          let names = r.fields.map((f) => f.name);
-          let rows = r.rows;
-          if (fixed || wanted) {
-            let idx = (fixed || wanted).map((n) => names.indexOf(n));
-            if (!fixed) idx = idx.filter((i) => i !== -1);
-            names = fixed || idx.map((i) => names[i]);
-            rows = rows.map((row) => idx.map((i) => (i === -1 ? null : row[i])));
-          }
-          // Whole documents, when the driver has them and no column was left out.
-          ctx.docs = req.format === 'json' && r.docs && !wanted ? r.docs : null;
+        for await (const { names, rows, docs } of pages) {
+          ctx.docs = docs;
           if (rows.length || first) await write(stream, chunkText(req.format, names, rows, ctx, first));
           first = false;
           total += rows.length;

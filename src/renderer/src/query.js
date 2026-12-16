@@ -491,6 +491,7 @@ export class QueryTab {
     }
     exportDialog(this.ws, {
       title: 'Export result',
+      types: currentResult.fields.map((field) => field.type),
       page: { names: currentResult.fields.map((field) => field.name), rows: currentResult.rows },
       defaultName: 'result',
     });

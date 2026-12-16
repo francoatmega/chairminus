@@ -1337,6 +1337,7 @@ export class TableTab {
     const selectedRows = this.grid.selectedRows();
     exportDialog(this.ws, {
       title: `Export ${this.name}`,
+      types: this.grid.visible.map((col) => this.columns[col].type),
       table: {
         schema: this.schema,
         name: this.name,
