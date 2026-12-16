@@ -27,12 +27,20 @@ Light and dark themes, following the system by default:
 - **Filter, sort and page** through large tables without writing a query.
 - **Query editor.** Syntax highlighting, autocompletion and SQL formatting. Run the statement under the cursor, or every statement.
 - **Query history and saved snippets** for every connection, also listed on the start screen.
-- **Import and export.** Export a result or a table as CSV, JSON, SQL or Markdown. Import CSV, TSV or JSON files, and run scripts: `.sql`, `.cypher`, MongoDB `.js`, `.redis` or Elasticsearch `.es`.
+- **Import and export.** Export a result or a table as CSV, Excel (.xlsx), JSON, SQL or Markdown. Import CSV, TSV or JSON files, and run scripts: `.sql`, `.cypher`, MongoDB `.js`, `.redis` or Elasticsearch `.es`.
 - **Safe modes** for each connection: send queries without asking, confirm every query or only writes, or ask for the database password first.
 - **Connections your way.** Connect over SSH (with a password, a private key or the SSH agent) or with TLS and client certificates. You can also paste a connection URL, such as `postgresql://user@host/db` or `mongodb+srv://…`.
 - **Passwords stay on your machine.** They are encrypted with the operating system's protected storage: the Keychain on macOS, your Windows account (DPAPI) on Windows. They can also be asked for every time, or read from a command such as a password manager CLI.
 - **Organize connections** with groups, environment tags (local, staging, production…) and favorites.
 - **Light and dark themes**, following the system by default.
+
+## Exporting to Excel
+
+Open **Export** on a query result or table and choose **Excel (.xlsx)**. For a table you can export all matching rows, the loaded page or selected rows. The workbook has one sheet with column names in the first row. Hidden table columns are omitted and NULL cells are blank.
+
+Numbers, booleans and dates keep their types when the driver supplies them. Text such as `00123` or `=2+2` stays text. Large integers and precise decimal strings that exceed Excel's 15-digit precision are also saved as text. Timestamps with a time zone are converted to UTC. Timestamps without one keep their original clock time.
+
+Tables are streamed to disk. A sheet holds up to 1,048,575 data rows plus the header and 16,384 columns. For larger exports, use CSV or narrow the selection.
 
 ## Getting started
 

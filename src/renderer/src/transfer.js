@@ -6,6 +6,7 @@ import { importStatement } from '../../shared/changes.js';
 
 const EXPORT_FORMATS = [
   { value: 'csv', label: 'CSV', ext: 'csv' },
+  { value: 'xlsx', label: 'Excel (.xlsx)', ext: 'xlsx' },
   { value: 'json', label: 'JSON', ext: 'json' },
   { value: 'sql', label: 'SQL', ext: 'sql' },
   { value: 'markdown', label: 'Markdown', ext: 'md' },
@@ -121,6 +122,8 @@ export function exportDialog(ws, source) {
               opts.csv.nullAsEmpty = nullAsEmpty;
             }),
           );
+        else if (opts.format === 'xlsx')
+          controls.push(el('p.muted', 'The first row contains column names. NULL values become blank cells.'));
         else if (opts.format === 'sql' && opts.scope === 'table')
           controls.push(
             checkbox('Include the table structure (CREATE TABLE)', opts.includeStructure, (includeStructure) => {
@@ -166,6 +169,7 @@ export function exportDialog(ws, source) {
               filePath,
               format: opts.format,
               names: rows.names,
+              types: opts.format === 'xlsx' ? source.types : undefined,
               rows: rows.rows,
               csv: opts.csv,
               dialect: ws.info.dialect,
