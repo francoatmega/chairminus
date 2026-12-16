@@ -286,7 +286,8 @@ input[type="checkbox"] { accent-color: var(--accent); margin: 0; }
 .tab-footer { flex: none; display: flex; align-items: center; gap: 9px; min-height: 28px; padding: 0 8px; border-top: 1px solid var(--border); background: var(--panel); font-size: 12px; color: var(--text-dim); font-variant-numeric: tabular-nums; }
 .tab-footer:empty { display: none; }
 .tab-footer .input.small { height: 20px; font-size: 11.5px; }
-.tab-footer .btn.small { height: 20px; width: 22px; }
+.tab-footer .btn.small { height: 20px; }
+.tab-footer .btn.small.icon-only { width: 22px; }
 .footer-rows { color: var(--text); }
 .filter-bar { flex: none; display: flex; flex-direction: column; gap: 5px; padding: 7px 8px; border-bottom: 1px solid var(--border); background: var(--panel); }
 .filter-rule { display: flex; align-items: center; gap: 6px; }
@@ -334,6 +335,7 @@ textarea.detail-value.modified { background: var(--modified-bg); }
 .result-tab.active { background: var(--bg); color: var(--text); box-shadow: inset 0 -2px 0 var(--accent); }
 .result-tab.failed { color: var(--danger); }
 .result-body { flex: 1; min-height: 0; display: flex; flex-direction: column; overflow: auto; }
+.explain-plan { padding: 12px; line-height: 1.5; }
 .result-empty { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; padding: 20px; text-align: center; color: var(--text-dim); }
 .result-empty .muted { font-size: 12px; color: var(--text-faint); }
 .result-message { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; padding: 20px; color: var(--ok); }

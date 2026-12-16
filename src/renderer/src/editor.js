@@ -76,6 +76,7 @@ export function createEditor({
   onChange,
   onRun,
   onRunAll,
+  onExplain,
   indent = '  ',
   uppercase = true,
 }) {
@@ -115,6 +116,14 @@ export function createEditor({
               key: 'Shift-Mod-Enter',
               run: () => {
                 if (onRunAll) onRunAll();
+                return true;
+              },
+            },
+            {
+              key: 'Alt-Mod-Enter',
+              run: () => {
+                if (!onExplain) return false;
+                onExplain();
                 return true;
               },
             },

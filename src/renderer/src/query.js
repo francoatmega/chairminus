@@ -4,6 +4,7 @@ import { confirmSend } from './safemode.js';
 import { arraySource, Grid } from './grid.js';
 import { createEditor } from './editor.js';
 import {
+  explainStatement,
   findVariables,
   joinStatements,
   splitStatements,
@@ -12,13 +13,20 @@ import {
   variableFormat,
 } from '../../shared/tokenizer.js';
 import { formatSql } from '../../shared/sqlformat.js';
-import { editText } from '../../shared/dialect.js';
+import { editText, isSqlDialect } from '../../shared/dialect.js';
 import { toCsv, toJson, toMarkdown, toTsv } from '../../shared/format.js';
 import { exportDialog } from './transfer.js';
 
 let queryCounter = 0;
 
 const FILE_EXTENSIONS = { neo4j: 'cypher', mongodb: 'js', redis: 'redis', elasticsearch: 'es' };
+
+function resultLabel(result, index) {
+  if (result.explain) return 'Explain';
+  if (!result.ok) return 'Error';
+  if (result.fields?.length) return `Result ${index + 1}`;
+  return result.command || `Statement ${index + 1}`;
+}
 
 export class QueryTab {
   constructor(ws, { text = '', title, filePath } = {}) {
@@ -56,6 +64,7 @@ export class QueryTab {
       },
       onRun: () => this.runCurrent(),
       onRunAll: () => this.runAll(),
+      onExplain: this.canExplain ? () => this.explain() : undefined,
     });
     this.grid = new Grid({
       editable: false,
@@ -90,7 +99,7 @@ export class QueryTab {
   }
 
   get canExplain() {
-    return this.sql || this.dialect === 'neo4j' || this.dialect === 'mongodb';
+    return isSqlDialect(this.dialect) || this.dialect === 'neo4j' || this.dialect === 'mongodb';
   }
 
   initSplitter() {
@@ -140,7 +149,7 @@ export class QueryTab {
       this.canExplain
         ? button('Explain', {
             small: true,
-            title: 'EXPLAIN the statement under the cursor',
+            title: keys('Explain the selection or the statement under the cursor (⌥⌘↩)'),
             disabled: this.running,
             onclick: () => this.explain(),
           })
@@ -218,17 +227,17 @@ export class QueryTab {
   explain() {
     const text = this.editor.selection().trim();
     const statement = text ? { text } : statementAt(this.text, this.editor.cursor(), this.ws.info.dialect);
-    if (!statement || !this.canExplain) return;
+    if (!this.canExplain) return;
+    if (!statement) return toast('Nothing to explain');
     if (this.dialect === 'mongodb') {
       const body = statement.text.trim().replace(/;\s*$/, '');
       return this.run(/\.explain\([^)]*\)$/.test(body) ? body : `${body}.explain()`);
     }
     if (this.dialect === 'neo4j') return this.run('EXPLAIN ' + statement.text.replace(/^\s*(explain|profile)\s+/i, ''));
-    const prefix = this.ws.info.dialect === 'sqlite' ? 'EXPLAIN QUERY PLAN ' : 'EXPLAIN ';
-    return this.run(prefix + statement.text.replace(/^\s*explain\s+(query\s+plan\s+)?/i, ''));
+    return this.run(statement.text, { explain: true });
   }
 
-  async run(source, { rowLimit } = {}) {
+  async run(source, { rowLimit, explain = false } = {}) {
     if (this.running || this.starting) return;
     this.starting = true;
     let sql;
@@ -236,7 +245,17 @@ export class QueryTab {
     try {
       sql = await this.fillVariables(source);
       if (sql === null) return;
-      statements = splitStatements(sql, this.ws.info.dialect).map((statement) => statement.text);
+      if (explain) {
+        try {
+          statements = [explainStatement(sql, this.dialect)];
+        } catch (err) {
+          toast(err.message, { error: true });
+          return;
+        }
+        rowLimit = 0;
+      } else {
+        statements = splitStatements(sql, this.dialect).map((statement) => statement.text);
+      }
       if (!statements.length) {
         toast('Nothing to run');
         return;
@@ -246,7 +265,7 @@ export class QueryTab {
       this.starting = false;
     }
     this.running = true;
-    this.lastRun = { sql };
+    this.lastRun = { sql, explain };
     this.renderToolbar();
     setChildren(this.resultTabs);
     setChildren(
@@ -258,33 +277,40 @@ export class QueryTab {
       ),
     );
     clear(this.resultFooter);
+    let results;
     try {
-      this.results = await invoke('db:run', {
+      results = await invoke('db:run', {
         statements,
         rowLimit: rowLimit === undefined ? this.ws.settings.limitQueryRows : rowLimit,
       });
-      const index = this.results.findIndex((result) => !result.ok);
+    } catch (err) {
+      results = [{ sql: explain ? statements[0] : sql, ok: false, error: err.message, ms: 0 }];
+    } finally {
+      this.running = false;
+    }
+    if (explain) {
+      this.results = this.results.filter((result) => !result.explain);
+      this.activeResult = this.results.length;
+      this.results.push({ ...results[0], explain: true });
+    } else {
+      this.results = results;
+      const index = results.findIndex((result) => !result.ok);
       this.activeResult =
         index !== -1
           ? index
-          : Math.max(0, this.results.map((result) => result.fields && result.fields.length > 0).lastIndexOf(true));
+          : Math.max(0, results.map((result) => result.fields && result.fields.length > 0).lastIndexOf(true));
       if (
-        this.results.some(
+        results.some(
           (result) =>
             result.ok &&
             (result.schemaChanged || /^(CREATE|DROP|ALTER|RENAME)/i.test(result.command || result.sql.trim())),
         )
       )
         this.ws.reloadObjects();
-    } catch (err) {
-      this.results = [{ sql, ok: false, error: err.message, ms: 0 }];
-      this.activeResult = 0;
-    } finally {
-      this.running = false;
-      this.renderToolbar();
-      this.renderResults();
-      if (this.showHistory) this.renderHistory();
     }
+    this.renderToolbar();
+    this.renderResults();
+    if (this.showHistory) this.renderHistory();
   }
 
   async cancel() {
@@ -320,9 +346,10 @@ export class QueryTab {
       );
       return;
     }
+    const showTabs = results.length > 1 || results[0].explain;
     setChildren(
       this.resultTabs,
-      results.length > 1
+      showTabs
         ? results.map((result, activeResult) =>
             el(
               'button.result-tab',
@@ -335,23 +362,20 @@ export class QueryTab {
                   this.renderResults();
                 },
               },
-              result.ok
-                ? result.fields && result.fields.length
-                  ? `Result ${activeResult + 1}`
-                  : result.command || `Statement ${activeResult + 1}`
-                : 'Error',
+              resultLabel(result, activeResult),
             ),
           )
         : null,
     );
-    this.resultTabs.style.display = results.length > 1 ? '' : 'none';
+    this.resultTabs.style.display = showTabs ? '' : 'none';
+    this.resultTabs.querySelector('.active')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
     const current = results[this.activeResult] || results[0];
     if (!current.ok) {
       setChildren(
         this.resultBody,
         el(
           'div.error-box',
-          el('b', 'The statement failed'),
+          el('b', current.explain ? 'Could not explain this statement' : 'The statement failed'),
           el('pre', current.error),
           el('pre.failed-sql', current.sql),
         ),
@@ -384,6 +408,32 @@ export class QueryTab {
       setChildren(this.resultFooter, el('span', 'OK'), el('div.spacer'), el('span.muted', formatDuration(current.ms)));
       return;
     }
+    const download = button('', {
+      icon: 'download',
+      small: true,
+      title: keys('Export this result… (⌘E)'),
+      onclick: () => this.export(),
+    });
+    if (current.explain && current.fields.length === 1 && current.rows.length === 1) {
+      // PostgreSQL JSON and MySQL tree plans arrive as a single multiline cell.
+      const plan = current.rows[0][0];
+      setChildren(this.resultBody, el('pre.explain-plan', plan));
+      setChildren(
+        this.resultFooter,
+        el('span', this.dialect === 'postgres' ? 'JSON' : 'Plan'),
+        el('div.spacer'),
+        el('span.muted', formatDuration(current.ms)),
+        button('Copy plan', {
+          small: true,
+          onclick: async () => {
+            await invoke('clipboard:write', plan);
+            toast('Plan copied');
+          },
+        }),
+        download,
+      );
+      return;
+    }
     this.grid.setData(
       current.fields.map((field) => ({ name: field.name, type: field.type })),
       arraySource(current.rows),
@@ -400,7 +450,7 @@ export class QueryTab {
       current.message ? el('span.muted', current.message) : null,
       el('div.spacer'),
       el('span.muted', formatDuration(current.ms)),
-      button('', { icon: 'download', small: true, title: keys('Export this result… (⌘E)'), onclick: () => this.export() }),
+      download,
     );
   }
 
@@ -706,7 +756,7 @@ export class QueryTab {
       case 'export':
         return this.export();
       case 'refresh':
-        return this.lastRun ? this.run(this.lastRun.sql) : undefined;
+        return this.lastRun ? this.run(this.lastRun.sql, { explain: this.lastRun.explain }) : undefined;
       default:
         return;
     }
