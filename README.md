@@ -1,6 +1,6 @@
 # Chairminus
 
-[![CI](https://github.com/francoatmega/chairminus/actions/workflows/ci.yml/badge.svg)](https://github.com/francoatmega/chairminus/actions/workflows/ci.yml) [![Release](https://img.shields.io/github/v/release/francoatmega/chairminus?include_prereleases&sort=semver)](https://github.com/francoatmega/chairminus/releases) [![Downloads](https://img.shields.io/github/downloads/francoatmega/chairminus/total)](https://github.com/francoatmega/chairminus/releases) [![License: GPL-3.0](https://img.shields.io/github/license/francoatmega/chairminus)](LICENSE)
+[![CI](https://github.com/francoatmega/chairminus/actions/workflows/ci.yml/badge.svg)](https://github.com/francoatmega/chairminus/actions/workflows/ci.yml) [![Latest stable release](https://img.shields.io/github/v/release/francoatmega/chairminus)](https://github.com/francoatmega/chairminus/releases/latest) [![Downloads](https://img.shields.io/github/downloads/francoatmega/chairminus/total)](https://github.com/francoatmega/chairminus/releases) [![License: GPL-3.0](https://img.shields.io/github/license/francoatmega/chairminus)](LICENSE)
 
 A desktop database client for PostgreSQL, MySQL, MariaDB, SQLite, MongoDB, Redis, Elasticsearch, OpenSearch and Neo4j. It runs on macOS and Windows and is built with Electron.
 
@@ -9,6 +9,42 @@ Browse and edit data in a spreadsheet-like grid, write queries in each engine's 
 **[Website](https://francoatmega.github.io/chairminus/) · [Download](https://github.com/francoatmega/chairminus/releases/latest)**
 
 ![Editing two cells, previewing the SQL and committing the changes](docs/images/edit-and-commit.gif)
+
+## Installation
+
+Open the [latest stable release](https://github.com/francoatmega/chairminus/releases/latest) and choose a file from **Assets**. Skip the **Source code** archives. These downloads include everything you need to run Chairminus.
+
+| Platform | File ending | After [verifying the download](#verifying-downloads) |
+|---|---|---|
+| macOS, Apple silicon | `-arm64.dmg` | Open the disk image and drag **Chairminus** to **Applications**. |
+| macOS, Intel | `-x64.dmg` | Open the disk image and drag **Chairminus** to **Applications**. |
+| Windows, x64 | `-win32-x64.zip` | Choose **Extract All**, then run `Chairminus.exe` from the extracted folder. Keep the other files alongside it. |
+
+To [identify your Mac](https://support.apple.com/en-us/116943), choose **Apple menu > About This Mac**. Look for **Chip** (Apple silicon) or **Processor** (Intel).
+
+Track packaging progress for [Homebrew](https://github.com/francoatmega/chairminus/issues/15), [Chocolatey](https://github.com/francoatmega/chairminus/issues/16) and [Debian/Ubuntu](https://github.com/francoatmega/chairminus/issues/17).
+
+### Verifying downloads
+
+Before opening the disk image or extracting the ZIP, run the command for your platform in the folder where you saved the file.
+
+**macOS (Terminal)**
+
+```sh
+shasum -a 256 Chairminus-*.dmg
+```
+
+**Windows (PowerShell)**
+
+```powershell
+Get-FileHash -Algorithm SHA256 .\Chairminus-*-win32-x64.zip | Format-List Path, Hash
+```
+
+Find the **same filename** under **Assets** on the release page. Compare all 64 characters after `sha256:` with the local hash, ignoring letter case. If they differ, delete the file and download it again.
+
+You can also [verify an immutable release with GitHub CLI](https://docs.github.com/en/code-security/how-tos/secure-your-supply-chain/secure-your-dependencies/verify-release-integrity). The project does not yet publish GPG-signed checksums or [build provenance attestations](https://github.com/francoatmega/chairminus/issues/14).
+
+> macOS Gatekeeper and Windows SmartScreen may warn on first launch because the builds lack a developer certificate. A matching checksum confirms the file matches the release asset. It does not identify the publisher.
 
 ## Screenshots
 
@@ -36,7 +72,7 @@ Light and dark themes, following the system by default:
 
 ## Getting started
 
-You need [Node.js](https://nodejs.org) 22 or newer.
+To run Chairminus from source, you need [Node.js](https://nodejs.org) 22 or newer.
 
 ```sh
 npm install
@@ -60,8 +96,6 @@ npm start
 | `npm run dist` | The app folder for the current system, in `dist/` | macOS or Windows |
 
 Set `CHAIRMINUS_ARCH=x64` or `arm64` to build for another processor than the current one.
-
-The builds are not signed with a developer certificate, so macOS Gatekeeper and Windows SmartScreen warn when the app is opened for the first time.
 
 ### Releases
 
