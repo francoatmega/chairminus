@@ -203,6 +203,25 @@ function statementAt(sql, offset, dialect = 'postgres') {
   return prev;
 }
 
+// Build exactly one non-executing plan after variable substitution. Prefixing a batch
+// before splitting it would send every statement after the first one as ordinary SQL.
+function explainStatement(sql, dialect) {
+  if (!isSqlDialect(dialect)) throw new Error('Explain is not available for this dialect.');
+  const statements = splitStatements(sql, dialect);
+  if (statements.length !== 1) throw new Error('Select a single statement to explain.');
+  const { text } = statements[0];
+  const prefix = dialect === 'postgres' ? 'EXPLAIN (FORMAT JSON)' : dialect === 'sqlite' ? 'EXPLAIN QUERY PLAN' : 'EXPLAIN';
+  const tokens = tokenize(text, dialect).filter(significant);
+  // Accept our own history entries and plain EXPLAIN, but never inherit ANALYZE.
+  const expected = tokenize(prefix, dialect).filter(significant);
+  const fromHistory = expected.every((token, i) => tokens[i]?.text.toUpperCase() === token.text);
+  const start = fromHistory ? expected.length : tokens[0].text.toUpperCase() === 'EXPLAIN' ? 1 : 0;
+  if (!/^(select|with|values|table|insert|update|delete|merge|replace)$/i.test(tokens[start]?.text)) {
+    throw new Error('Select a query or a data statement without EXPLAIN options such as ANALYZE.');
+  }
+  return prefix + ' ' + text.slice(tokens[start].start);
+}
+
 const WRITE_WORDS = new Set([
   'INSERT', 'UPDATE', 'DELETE', 'MERGE', 'REPLACE', 'UPSERT', 'TRUNCATE', 'DROP', 'ALTER', 'CREATE',
   'GRANT', 'REVOKE', 'CALL', 'EXECUTE', 'COPY', 'LOAD', 'VACUUM', 'REINDEX', 'RENAME',
@@ -357,6 +376,6 @@ function joinStatements(statements, dialect = 'postgres') {
 }
 
 module.exports = {
-  tokenize, splitStatements, statementAt, classify, isReadOnlyBatch,
+  tokenize, splitStatements, statementAt, explainStatement, classify, isReadOnlyBatch,
   findVariables, substituteVariables, variableFormat, joinStatements,
 };

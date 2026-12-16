@@ -26,6 +26,7 @@ Light and dark themes, following the system by default:
 - **Edit data in place.** Change cells and insert, duplicate or delete rows. Edits stay pending until you commit them, and you can preview the SQL first.
 - **Filter, sort and page** through large tables without writing a query.
 - **Query editor.** Syntax highlighting, autocompletion and SQL formatting. Run the statement under the cursor, or every statement.
+- **Explain a query.** Press Ctrl+Alt+Enter (Option+Command+Return on macOS) to see the plan for the current SQL statement or a single selected statement in its own tab. PostgreSQL shows JSON. MySQL/MariaDB and SQLite use the server's plan format. Explain rejects batches and `EXPLAIN ANALYZE`.
 - **Query history and saved snippets** for every connection, also listed on the start screen.
 - **Import and export.** Export a result or a table as CSV, JSON, SQL or Markdown. Import CSV, TSV or JSON files, and run scripts: `.sql`, `.cypher`, MongoDB `.js`, `.redis` or Elasticsearch `.es`.
 - **Safe modes** for each connection: send queries without asking, confirm every query or only writes, or ask for the database password first.

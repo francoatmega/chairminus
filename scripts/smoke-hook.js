@@ -60,6 +60,34 @@ module.exports = async ({ showWelcome, openWorkspace, ipc }) => {
     workspace.webContents.send('menu', 'new-query');
     await sleep(1200);
     report.query = await inspect(workspace, 'query');
+
+    phase = 'explain';
+    const plan = await workspace.webContents.executeJavaScript(`(async () => {
+      const tab = window.app.active;
+      tab.editor.setText('SELECT name FROM people WHERE id = 1; UPDATE people SET age = 0;');
+      tab.editor.select(0);
+      await tab.runCurrent();
+      tab.editor.select(tab.text.indexOf('UPDATE'));
+      await tab.explain();
+      await tab.handle('refresh');
+      // A selection containing both statements must not execute the trailing UPDATE.
+      tab.editor.select(0, tab.text.length);
+      await tab.explain();
+      return {
+        tabs: Array.from(tab.resultTabs.children, button => button.textContent),
+        current: tab.resultTabs.querySelector('.active')?.textContent,
+        original: tab.results[0]?.rows?.[0]?.[0],
+        sql: tab.currentResult()?.sql,
+      };
+    })()`);
+    if (plan.tabs.join(',') !== 'Result 1,Explain' || plan.current !== 'Explain' ||
+        plan.original !== 'Ada' || plan.sql !== 'EXPLAIN QUERY PLAN UPDATE people SET age = 0') {
+      problems.push('Unexpected Explain results: ' + JSON.stringify(plan));
+    }
+    const check = new DatabaseSync(dbFile, { readOnly: true });
+    if (check.prepare('SELECT age FROM people WHERE id = 1').get().age !== 36) problems.push('Explain changed a row');
+    check.close();
+    report.explain = await inspect(workspace, 'explain');
   } catch (e) {
     problems.push(`hook: ${e.stack || e.message}`);
   }
